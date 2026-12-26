@@ -72,14 +72,28 @@ the beam, and lower the caps if in doubt. Dogs and cats can hear 40 kHz, so keep
 ### Circuit boards
 
 Five custom boards, KiCad 10. Each folder has the schematic, the layout, a STEP model and a BOM.
+Below, each board in 3D and its copper layers. In the 3D pictures the RP2350, the USB-C ports, the
+four large coils and the two small buttons on the main board are simplified shapes.
 
-| Board | What it does |
-|---|---|
-| [`array`](boards/array/) | The 84 transducers around the camera hole, and six infrared LEDs |
-| [`main`](boards/main/) | RP2350, ESP32, drivers for the array and both motors, power supplies. 4 layers |
-| [`yoke`](boards/yoke/) | Pan angle sensor and accelerometer, in the fork |
-| [`tiltenc`](boards/tiltenc/) | Tilt angle sensor, at the tilt motor |
-| [`base`](boards/base/) | USB-C power input, three buttons and the status light |
+**[Array](boards/array/)**: The 84 transducers around the camera hole, and six infrared LEDs.
+
+<img src="docs/images/boards/array-3d.jpg" width="49%" alt="Array board in 3D"> <img src="docs/images/boards/array-layout.png" width="49%" alt="Array board layout: front and back copper">
+
+**[Main](boards/main/)**: RP2350, ESP32, drivers for the array and both motors, power supplies. 4 layers.
+
+<img src="docs/images/boards/main-3d.jpg" width="49%" alt="Main board in 3D"> <img src="docs/images/boards/main-layout.png" width="49%" alt="Main board layout: front, ground, power and back copper">
+
+**[Pan sensor (`yoke`)](boards/yoke/)**: Pan angle sensor and accelerometer, in the fork.
+
+<img src="docs/images/boards/yoke-3d.jpg" width="49%" alt="Pan sensor board in 3D"> <img src="docs/images/boards/yoke-layout.png" width="49%" alt="Pan sensor board layout: front and back copper">
+
+**[Tilt sensor (`tiltenc`)](boards/tiltenc/)**: Tilt angle sensor, at the tilt motor.
+
+<img src="docs/images/boards/tiltenc-3d.jpg" width="49%" alt="Tilt sensor board in 3D"> <img src="docs/images/boards/tiltenc-layout.png" width="49%" alt="Tilt sensor board layout: front and back copper">
+
+**[Power (`base`)](boards/base/)**: USB-C power input, three buttons and the status light.
+
+<img src="docs/images/boards/base-3d.jpg" width="49%" alt="Power board in 3D"> <img src="docs/images/boards/base-layout.png" width="49%" alt="Power board layout: front and back copper">
 
 ### Printing
 
