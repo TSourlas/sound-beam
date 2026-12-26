@@ -9,6 +9,8 @@ them. Music comes from a phone over Bluetooth.
 
 ![The speaker on its desk stand](docs/images/beam-front.jpg)
 
+![The speaker pulled apart](docs/images/exploded.jpg)
+
 > **Not built yet (December 2026).** The boards are designed and ordered, and none of this has run
 > on real hardware. The pictures are renders, and the numbers below come from the design and the
 > simulation, not from measurements.
@@ -66,8 +68,6 @@ Check the exposure limits that apply where you live, measure the real level befo
 the beam, and lower the caps if in doubt. Dogs and cats can hear 40 kHz, so keep pets away.
 
 ## The parts
-
-![The speaker pulled apart](docs/images/exploded.jpg)
 
 ### Circuit boards
 
