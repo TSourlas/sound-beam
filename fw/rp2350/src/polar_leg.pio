@@ -1,0 +1,44 @@
+;
+; Beam array drive: one state machine per bridge leg (8 SMs on PIO0 + PIO1, same program).
+;
+; Each leg is a 50 % square wave at the carrier whose edges move by whole system-clock cycles.
+; The CPU (core 1, via one endless ring DMA per SM) supplies one 32-bit word per carrier cycle:
+;     bits 15..0  = high time - 2      bits 31..16 = low time - 2      (in sysclk cycles)
+; With 150 MHz and a 40 kHz carrier a cycle is 3750 clocks, so phase resolution is
+; 360/3750 = 0.096 deg (6.67 ns). Leg A of a zone sits at phi + theta/2, leg B at phi - theta/2;
+; the zone's fundamental is (4 VBUS / pi) * sin(theta / 2) at phase phi (polar modulation).
+;
+; The first word after a restart is a 32-bit initial delay (low), so the 8 SMs, enabled together
+; in sync, start each leg at its frame-0 edge.
+;
+; If the FIFO ever ran dry the SM stalls on 'out' holding its pin; the ring DMA never stops, so
+; in practice a late CPU repeats old carrier cycles (an audio glitch, never DC).
+;
+.program polar_leg
+.side_set 1
+    out x, 32       side 0      ; initial offset, once
+ini:
+    jmp x-- ini     side 0
+.wrap_target
+    out x, 16       side 1      ; rising edge here: high for (x + 2) cycles
+hi:
+    jmp x-- hi      side 1
+    out x, 16       side 0      ; falling edge: low for (x + 2) cycles
+lo:
+    jmp x-- lo      side 0
+.wrap
+
+% c-sdk {
+static inline void polar_leg_program_init(PIO pio, uint sm, uint offset, uint pin)
+{
+    pio_sm_config c = polar_leg_program_get_default_config(offset);
+    sm_config_set_sideset_pins(&c, pin);
+    sm_config_set_out_shift(&c, true, true, 32);      /* shift right, autopull at 32 bits */
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);     /* 8-deep TX FIFO */
+    sm_config_set_clkdiv_int_frac(&c, 1, 0);           /* full system clock */
+    pio_gpio_init(pio, pin);
+    pio_sm_set_pins_with_mask(pio, sm, 0u, 1u << (pin & 31));
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, true);
+    pio_sm_init(pio, sm, offset, &c);
+}
+%}

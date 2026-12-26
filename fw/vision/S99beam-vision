@@ -1,0 +1,9 @@
+#!/bin/sh
+# Start beam-vision at boot (Buildroot init). Networking is not configured in the Beam image.
+case "$1" in
+  start)
+    mkdir -p /userdata/beam && chmod 700 /userdata/beam
+    /oem/beam/beam-vision /dev/ttyS3 >/dev/null 2>&1 &
+    ;;
+  stop) killall beam-vision ;;
+esac

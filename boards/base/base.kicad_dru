@@ -1,0 +1,6 @@
+(version 2)
+
+(rule "skrt_locating_holes"
+	(condition "A.Parent == 'SW*' && B.Parent == 'SW*'")
+	(constraint hole_clearance (min 0.05mm))
+)

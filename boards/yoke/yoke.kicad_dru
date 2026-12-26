@@ -1,0 +1,6 @@
+(version 2)
+
+(rule "gnd_fine_pitch"
+	(condition "A.NetName == 'GND' || B.NetName == 'GND'")
+	(constraint clearance (min 0.15mm))
+)

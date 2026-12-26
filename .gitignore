@@ -1,0 +1,23 @@
+# build output
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# KiCad scratch files
+*-backups/
+_autosave-*
+*.lck
+*.kicad_prl
+fp-info-cache
+
+# vision models: see fw/vision/models/README.md
+*.rknn
+
+.idea/
+.DS_Store

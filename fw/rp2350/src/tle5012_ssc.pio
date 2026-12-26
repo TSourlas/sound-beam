@@ -1,0 +1,47 @@
+;
+; TLE5012B SSC master (3-wire: SCK + bidirectional DATA; CS by the CPU per sensor).
+; SPI mode 1: the sensor samples on the falling edge and shifts out after the rising edge.
+; TX FIFO: word 0 = 16-bit command in bits 31..16; word 1 = number of bits to read - 1.
+; RX FIFO: the read bits, MSB first (e.g. 32 = AVAL data word + safety word).
+; Side-set = SCK. SET/OUT/IN pins = DATA.
+;
+.program tle5012_ssc
+.side_set 1
+.wrap_target
+    pull block          side 0
+    set pindirs, 1      side 0
+    set x, 15           side 0
+wr:
+    out pins, 1         side 1
+    jmp x-- wr          side 0
+    set pindirs, 0      side 0 [7]   ; release DATA (t_wr_delay >= 130 ns)
+    pull block          side 0
+    mov x, osr          side 0
+rd:
+    nop                 side 1
+    in pins, 1          side 0
+    jmp x-- rd          side 0
+    push block          side 0
+.wrap
+
+% c-sdk {
+static inline void tle5012_ssc_program_init(PIO pio, uint sm, uint offset, uint pin_sck, uint pin_data, float sck_hz)
+{
+    pio_sm_config c = tle5012_ssc_program_get_default_config(offset);
+    sm_config_set_sideset_pins(&c, pin_sck);
+    sm_config_set_out_pins(&c, pin_data, 1);
+    sm_config_set_set_pins(&c, pin_data, 1);
+    sm_config_set_in_pins(&c, pin_data);
+    sm_config_set_out_shift(&c, false, false, 32);     /* MSB first, manual pull */
+    sm_config_set_in_shift(&c, false, false, 32);      /* manual push */
+    /* read loop is 3 instructions per bit */
+    sm_config_set_clkdiv(&c, (float)clock_get_hz(clk_sys) / (3.0f * sck_hz));
+    pio_gpio_init(pio, pin_sck);
+    pio_gpio_init(pio, pin_data);
+    gpio_pull_up(pin_data);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin_sck, 1, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin_data, 1, false);
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}

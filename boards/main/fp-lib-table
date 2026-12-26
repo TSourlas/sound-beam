@@ -1,0 +1,5 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Beam")(type "KiCad")(uri "${KIPRJMOD}/../lib/Beam.pretty")(options "")(descr "Beam project footprints (shared, read-only for MAIN)"))
+  (lib (name "Main")(type "KiCad")(uri "${KIPRJMOD}/Main.pretty")(options "")(descr "MAIN board footprints"))
+)

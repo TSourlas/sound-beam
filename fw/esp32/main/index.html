@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beam setup</title>
+<style>
+body{font:16px system-ui,sans-serif;margin:0;padding:16px;max-width:520px;background:#111;color:#eee}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px;color:#9cf}
+.card{background:#1c1c1c;border-radius:12px;padding:12px 14px;margin:8px 0}
+label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:12px}
+input[type=range]{flex:1}button{background:#2a6;color:#fff;border:0;border-radius:8px;padding:10px 14px;margin:4px 4px 4px 0;font-size:15px}
+button.alt{background:#444}button.warn{background:#a33}small{color:#999}#st{white-space:pre-line;font-size:14px}
+</style></head><body>
+<h1 id="nm">Beam</h1><small>Settings are stored on the speaker. Nothing from the camera ever leaves it.</small>
+
+<h2>Bluetooth</h2><div class="card"><div id="bt">…</div>
+<button onclick="post('/api/pair')">Pair a new phone</button></div>
+
+<h2>Sound</h2><div class="card">
+<label>Volume limit <input type="range" min="10" max="100" id="vol_cap"><span id="vol_cap_v"></span></label>
+<label>Clarity <select id="clarity"><option value="0">Louder</option><option value="1">Balanced</option><option value="2">Clearer</option></select></label>
+<label>Night mode <input type="checkbox" id="night"></label>
+<button class="alt" onclick="cmd(6,1)">Test tone</button><button class="alt" onclick="cmd(6,0)">Stop</button></div>
+
+<h2>Tracking</h2><div class="card">
+<label>Camera off (privacy) <input type="checkbox" id="privacy"></label>
+<label>Aim left/right ° <input type="range" min="-10" max="10" step="0.5" id="aim_az"><span id="aim_az_v"></span></label>
+<label>Aim up/down ° <input type="range" min="-10" max="10" step="0.5" id="aim_el"><span id="aim_el_v"></span></label>
+<label>Mount <select id="mount"><option value="0">Automatic</option><option value="1">Desk</option><option value="2">Corner (ceiling)</option><option value="3">Wall</option></select></label>
+<button onclick="cmd(1)">Teach Beam my face</button><button class="alt" onclick="cmd(2)">Cancel</button>
+<button class="warn" onclick="if(confirm('Forget the owner?'))cmd(3)">Forget owner</button>
+<button class="alt" onclick="cmd(4)">Identify</button><div id="enrol"></div></div>
+
+<h2>Status</h2><div class="card" id="st">…</div>
+
+<h2>First-time calibration</h2><div class="card"><div id="calst">…</div>
+<p><small>Stand Beam upright on a table with room for the head to turn. Do step 1 once, then step 2.</small></p>
+<p><b>1. Motors.</b> The head turns about 65° and back by itself, twice.<br>
+<button class="alt" onclick="cal(9,0,'Calibrating the motors… (about 15 s)')">Calibrate motors</button></p>
+<p><b>2. Straight ahead and directions.</b><br>
+<button class="alt" onclick="cal(10,1,'')">a. Release the head</button><br>
+Turn the head by hand so it looks straight ahead and level, hold it there:<br>
+<button class="alt" onclick="cal(10,2,'')">b. This is straight ahead</button><br>
+Now turn the head to <b>its own left</b> (anticlockwise seen from above) <b>and up</b>, about a quarter of the way each (20–60°), hold it there:<br>
+<button class="alt" onclick="cal(10,3,'')">c. This is left and up</button>
+<button class="alt" onclick="cal(10,0,'')">Cancel</button></p>
+<div id="calm"></div>
+<small>After c. the head drives back to straight ahead by itself. If it goes anywhere else, repeat step 2.</small></div>
+
+<h2>Maintenance</h2><div class="card">
+<label>Status light <input type="range" min="0" max="255" id="led"></label>
+<button class="alt" onclick="cmd(7)">Restart</button>
+<p><small>Firmware update: choose the file and its target. Vision files need their .sig.</small></p>
+<select id="fwt"><option value="0">ESP32</option><option value="1">RP2350</option><option value="2">Vision app</option><option value="3">Vision models</option></select>
+<input type="file" id="fwf"><input type="text" id="fws" placeholder="signature hex (vision)" style="width:100%">
+<button onclick="fw()">Update</button><div id="fwm"></div>
+<button class="warn" onclick="if(confirm('Erase all settings and the owner?'))cmd(8)">Factory reset</button></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const SYS=['boot','setup','idle','pairing','playing','learning face','camera off','fault','updating','standby'];
+const TRK=['off','following','holding','searching','parked'];
+async function post(u,b){const r=await fetch(u,{method:'POST',body:b||''});return r.ok?r.json().catch(()=>({})):null}
+function cmd(c,a){return post('/api/cmd?c='+c+'&a='+(a||0))}
+const CALE=['pan: turn the head further to its left (at least 10°)','tilt: tilt the head further up (at least 10°)',
+ 'pan moved too far (over 120°): go back to step a','tilt moved too far (over 120°): go back to step a',
+ 'Beam must stand upright on a table for this','an angle sensor does not answer (cable to the yoke or the tilt sensor)',
+ 'do the steps in order: a, b, c','motor calibration failed (motor cable, supply, or the head is blocked)'];
+const CALOK={1:'Head released. Turn it straight ahead and level, then press b.',2:'Straight ahead stored. Turn the head to its left and up, then press c.',
+ 3:'Stored. The head now drives back to straight ahead.',9:'Motor calibration done.',0:'Cancelled.'};
+let caln=-1,calw=0;
+async function cal(c,a,msg){$('calm').textContent=msg||'…';calw=1;await cmd(c,a)}
+function calshow(c){const f=c.flags;$('calst').textContent='Motors: '+((f&3)==3?'calibrated':'NOT calibrated')+
+ ' · straight ahead and directions: '+((f&12)==12?'stored (pan '+(f&16?'−':'+')+', tilt '+(f&32?'−':'+')+')':'NOT stored');
+ if(caln<0){caln=c.n;return}
+ if(c.n!=caln){caln=c.n;if(calw){calw=0;let e=[];for(let i=0;i<8;i++)if(c.err&(1<<i))e.push(CALE[i]);
+  $('calm').textContent=e.length?'Not accepted: '+e.join('; ')+'.':(CALOK[c.what]||'')}}}
+async function load(){const s=await (await fetch('/api/settings')).json();$('nm').textContent=s.name;
+ for(const k of['vol_cap','aim_az','aim_el','led'])$(k).value=s[k];for(const k of['night','privacy'])$(k).checked=!!s[k];
+ $('clarity').value=s.clarity;$('mount').value=s.mount;lbl()}
+function lbl(){$('vol_cap_v').textContent=$('vol_cap').value+'%';$('aim_az_v').textContent=$('aim_az').value;$('aim_el_v').textContent=$('aim_el').value}
+let t;function save(){lbl();clearTimeout(t);t=setTimeout(()=>{const p=new URLSearchParams();
+ for(const k of['vol_cap','aim_az','aim_el','led','clarity','mount'])p.set(k,$(k).value);
+ for(const k of['night','privacy'])p.set(k,$(k).checked?1:0);post('/api/settings',p.toString())},250)}
+document.querySelectorAll('input,select').forEach(e=>{if(e.id&&!e.id.startsWith('fw'))e.oninput=save});
+async function poll(){try{const s=await (await fetch('/api/status')).json();
+ $('bt').textContent=(s.bt.flags&1?'Connected to '+s.bt.peer:'Not connected')+(s.bt.flags&4?' · pairing open':'')+' · '+s.bt.fs+' Hz';
+ $('st').textContent=`State: ${SYS[s.sys]||s.sys}, tracking ${TRK[s.trk]||s.trk}${s.dist_m>0?' at '+s.dist_m.toFixed(1)+' m':''}
+Head: pan ${s.pan.toFixed(1)}°, tilt ${s.tilt.toFixed(1)}° · mount ${['upright','inverted','wall'][s.mount]}
+Power: ${s.vbus.toFixed(1)} V (USB-PD ${s.pd_v} V), array ${s.array_w.toFixed(1)} W, ${s.temp} °C
+Ultrasound at listener ≈ ${s.us_db} dB (limiter −${s.us_cut_db} dB) · latency ${s.latency_ms.toFixed(1)} ms
+${s.faults?'Faults: 0x'+s.faults.toString(16):'No faults'}${s.link?'':' · RP2350 link down'}`;
+ if(s.cal)calshow(s.cal);
+ $('enrol').textContent=s.sys==5?'Look at Beam… '+s.enrol+' shots':''}catch(e){}setTimeout(poll,1000)}
+function sha256(buf){const K=[],H=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4294967296|0;
+ while(c<64){let p=1;for(let i=2;i*i<=n;i++)if(n%i==0){p=0;break}if(p){if(c<8)H[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+ const m=new Uint8Array(buf),l=m.length,nb=((l+9+63)>>6)<<6,d=new Uint8Array(nb);d.set(m);d[l]=0x80;
+ const dv=new DataView(d.buffer);dv.setUint32(nb-4,l*8>>>0);dv.setUint32(nb-8,Math.floor(l/536870912));
+ const w=new Int32Array(64),r=(x,s)=>(x>>>s)|(x<<(32-s));
+ for(let o=0;o<nb;o+=64){for(let i=0;i<16;i++)w[i]=dv.getInt32(o+4*i);
+  for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=(w[i-16]+(r(a,7)^r(a,18)^(a>>>3))+w[i-7]+(r(b,17)^r(b,19)^(b>>>10)))|0}
+  let[a,b,cc,dd,e,f,g,h]=H;
+  for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&cc)^(b&cc)))|0;
+   h=g;g=f;f=e;e=(dd+t1)|0;dd=cc;cc=b;b=a;a=(t1+t2)|0}
+  H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+cc)|0;H[3]=(H[3]+dd)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0}
+ return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+async function fw(){const f=$('fwf').files[0];if(!f)return;$('fwm').textContent='Hashing…';
+ const b=await f.arrayBuffer();const h=sha256(b);   /* crypto.subtle is unavailable on plain-http pages */
+ $('fwm').textContent='Uploading…';const r=await fetch('/api/fw?t='+$('fwt').value+'&sha='+h+($('fws').value?'&sig='+$('fws').value.trim():''),{method:'POST',body:b});
+ $('fwm').textContent=r.ok?'Done. The part restarts.':'Failed: '+await r.text()}
+load();poll();
+</script></body></html>

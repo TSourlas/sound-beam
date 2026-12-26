@@ -1,0 +1,41 @@
+;
+; I2S slave receiver (ESP32 is the master: BCLK = 64 x fs, 32-bit slots, Philips format).
+; Pins: IN base = DIN, DIN+1 = BCLK, DIN+2 = LRCK; JMP pin = LRCK.
+; Data is sampled on BCLK rising edges, MSB first, one BCLK after the LRCK edge.
+; Output: autopush of 32-bit words, left then right. Every frame checks LRCK and resyncs on error.
+; At 48 kHz BCLK = 3.072 MHz -> 48 system clocks per bit at 150 MHz: plenty of margin.
+;
+.program i2s_slave_rx
+resync:
+    wait 1 pin 2            ; right channel of some frame
+    wait 0 pin 2            ; LRCK falls: left word starts after the 1-bit delay
+    wait 1 pin 1            ; consume the delay slot (LSB of the previous right word)
+.wrap_target
+    set x, 31
+bit_l:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- bit_l
+    set x, 31
+bit_r:
+    wait 0 pin 1
+    wait 1 pin 1
+    in pins, 1
+    jmp x-- bit_r
+    jmp pin resync          ; LRCK must be low again here (it fell half a BCLK ago)
+.wrap
+
+% c-sdk {
+static inline void i2s_slave_rx_program_init(PIO pio, uint sm, uint offset, uint pin_din)
+{
+    pio_sm_config c = i2s_slave_rx_program_get_default_config(offset);
+    sm_config_set_in_pins(&c, pin_din);
+    sm_config_set_jmp_pin(&c, pin_din + 2);
+    sm_config_set_in_shift(&c, false, true, 32);       /* MSB first, autopush 32 */
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_RX);
+    for (uint i = 0; i < 3; i++) pio_gpio_init(pio, pin_din + i);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin_din, 3, false);
+    pio_sm_init(pio, sm, offset, &c);
+}
+%}
