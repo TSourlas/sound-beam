@@ -11,9 +11,9 @@ them. Music comes from a phone over Bluetooth.
 
 ![The speaker pulled apart](docs/images/exploded.jpg)
 
-> **Not built yet (December 2026).** The boards are designed and ordered, and none of this has run
-> on real hardware. The pictures are renders, and the numbers below come from the design and the
-> simulation, not from measurements.
+> **Not built yet (December 2026).** The parts are printed and the boards are ordered, but none
+> of this has run on real hardware. The pictures are renders, except the photo of the printed parts,
+> and the numbers below come from the design and the simulation, not from measurements.
 
 | | |
 |---|---|
@@ -96,6 +96,8 @@ four large coils and the two small buttons on the main board are simplified shap
 <img src="docs/images/boards/base-3d.jpg" width="49%" alt="Power board in 3D"> <img src="docs/images/boards/base-layout.png" width="49%" alt="Power board layout: front and back copper">
 
 ### Printing
+
+![The 3D printed parts](docs/images/printed-parts.jpg)
 
 PLA on a smooth plate with a 0.4 mm nozzle. The files fit a Bambu A1 mini (180 × 180 mm) and need no
 supports. About 430 g of white and 60 g of charcoal. `cad/` has the same parts as STEP files.
