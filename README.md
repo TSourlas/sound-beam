@@ -136,7 +136,8 @@ See [sim/README.md](sim/README.md).
 
 ## Credits
 
-Built by [Thanasis Sourlas](https://sourlas.com) using [Claude Code](https://claude.com/claude-code) as a coding assistant.
+Built by [Thanasis Sourlas](https://sourlas.com). The hardware was designed with
+[Backplane](https://github.com/BackplaneWorks/Backplane) and [KiCad](https://www.kicad.org).
 
 Released under the [MIT License](LICENSE): code, firmware, circuit boards and printed parts.
 `fw/rp2350/pico_sdk_import.cmake` is from the Raspberry Pi Pico SDK and keeps its own license.
